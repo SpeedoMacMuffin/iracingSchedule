@@ -95,6 +95,7 @@ h2:first-child { padding-top: 0; }
 .row.clk:hover { background: var(--hover); }
 .row.clk:focus-visible { outline-offset: -2px; }
 .wx { color: var(--ink); }
+.rain { color: var(--ink); font-weight: 600; }
 .main { flex: 1; min-width: 0; }
 .nm { font-weight: 600; font-size: 1.25rem; line-height: 1.15; letter-spacing: .005em; }
 .trk { color: var(--place); font-weight: 500; font-size: 1rem; line-height: 1.3; }
@@ -265,6 +266,7 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
 
   const colsEl = document.getElementById('cols'), cardsView = document.getElementById('cardsview'), navEl = document.getElementById('cardnav'), cardsEl = document.getElementById('cards');
   const wxTxt = w => [w.t != null ? `${w.t} °C` : null, w.r].filter(Boolean).join(' · ');
+  const wxHtml = w => [w.t != null ? `${w.t} °C` : null, w.r ? (w.r === 'dry' || w.r === 'constant weather' ? esc(w.r) : `<span class="rain">${esc(w.r)}</span>`) : null].filter(Boolean).join(' · ');
   const runTxt = w => [w.s, w.sim ? `sim ${w.sim}` : null].filter(Boolean).join(' · ');
   const tagsOf = s => s.tags.map(t => `<span class="tag">${t}</span>`).join('');
   const shortCars = c => { const p = c.split(',').map(x => x.trim()).filter(Boolean); return p.length <= 2 ? p.join(' / ') : `${p[0]} +${p.length - 1} more`; };
@@ -300,7 +302,7 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
     const cards = state.view === 'cards';
     colsEl.hidden = cards; cardsView.hidden = !cards;
     if (cards) renderCards(); else renderList();
-    document.getElementById('lede').textContent = `${racing} series on track${off ? `, ${off} without a round` : ''}. Click a series for details. Air temp at session start; “sim” is in-game time of day; ↻ per race: forecast regenerated for every race. ← → change week.`;
+    document.getElementById('lede').textContent = `${racing} series on track${off ? `, ${off} without a round` : ''}. Click a series for details. Air temp at session start; “sim” is in-game time of day; ↻ per race: forecast regenerated for every race, “rain possible” marks its wet weeks. ← → change week.`;
   }
 
   function renderList() {
@@ -310,8 +312,8 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
         const s = it.s, name = `<span class="nm">${esc(s.name)}${tagsOf(s)}</span>`;
         if (!it.round) return `<div class="row off clk k${k.cls}" data-id="${s.id}" role="button" tabindex="0"><div class="main"><div>${name}</div><div class="trk">No round this week · next ${fmtDM(it.next.d)}</div></div></div>`;
         const w = it.round, car = w.car ? ` <span class="car">· ${esc(w.car)}</span>` : '';
-        const wx = w.wx ? ' · <span class="wx" title="Forecast regenerated for each race">↻ per race</span>' : '';
-        return `<div class="row clk k${k.cls}" data-id="${s.id}" role="button" tabindex="0"><div class="main"><div>${name}</div><div class="trk">${esc(it.tracks)}${car}</div></div><div class="side"><div>${esc(wxTxt(w))}</div><div>${esc(runTxt(w))}${wx}</div></div></div>`;
+        const wx = (s.wx || w.wx) ? ' · <span class="wx" title="Forecast regenerated for each race">↻ per race</span>' : '';
+        return `<div class="row clk k${k.cls}" data-id="${s.id}" role="button" tabindex="0"><div class="main"><div>${name}</div><div class="trk">${esc(it.tracks)}${car}</div></div><div class="side"><div>${wxHtml(w)}</div><div>${esc(runTxt(w))}${wx}</div></div></div>`;
       });
       html += `<h2><span class="badge c${k.cls}">${k.cls}</span>${k.label}<span class="count">${rows.length}</span></h2>${rows.join('')}`;
     }
@@ -330,8 +332,8 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
       const s = it.s, name = `<span class="nm">${esc(s.name)}${tagsOf(s)}</span>`;
       if (!it.round) return `<div class="card off k${k.cls}" data-id="${s.id}" role="button" tabindex="0">${name}<span class="trk">No round this week · next ${fmtDM(it.next.d)}</span></div>`;
       const w = it.round, cars = s.weekly ? (w.car || '') : shortCars(s.cars || '');
-      const wx = w.wx ? ' · <span class="wx" title="Forecast regenerated for each race">↻ per race</span>' : '';
-      return `<div class="card k${k.cls}" data-id="${s.id}" role="button" tabindex="0">${name}<span class="trk">${esc(it.tracks)}</span>${cars ? `<span class="cars">${esc(cars)}</span>` : ''}<div class="meta"><span>${esc(wxTxt(w))}${wx}</span><span>${esc(runTxt(w))}</span>${w.len ? `<span class="len">${esc(w.len)}</span>` : ''}</div></div>`;
+      const wx = (s.wx || w.wx) ? ' · <span class="wx" title="Forecast regenerated for each race">↻ per race</span>' : '';
+      return `<div class="card k${k.cls}" data-id="${s.id}" role="button" tabindex="0">${name}<span class="trk">${esc(it.tracks)}</span>${cars ? `<span class="cars">${esc(cars)}</span>` : ''}<div class="meta"><span>${wxHtml(w)}${wx}</span><span>${esc(runTxt(w))}</span>${w.len ? `<span class="len">${esc(w.len)}</span>` : ''}</div></div>`;
     }).join('');
   }
   navEl.addEventListener('click', e => {
@@ -375,7 +377,7 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
       html += kv([
         ['Track', it.tracks],
         ['Race', w.len],
-        ['Weather', wxTxt(w) + (w.wx ? ' · forecast regenerated for each race' : '')],
+        ['Weather', wxTxt(w) + ((s.wx || w.wx) ? ' · forecast regenerated for each race' : '')],
         ['Start', [w.s ? `${w.s} start` : null, w.grid ? 'grid by class' : null].filter(Boolean).join(', ')],
         ['Cautions', w.caut],
         ['Qualifying', [w.dq ? 'detached' : null, w.qual ? `scrutiny ${w.qual.toLowerCase()}` : null].filter(Boolean).join(', ')],

@@ -30,7 +30,8 @@ no build step is needed. Google Fonts are loaded from fonts.googleapis.com, ever
 
 ## Parsing notes
 
-- "Forecast regenerated for each race" in a round's settings sets `wx: 1`; the page shows it as "↻ per race" next to the weather.
+- "Forecast regenerated for each race" sets the regenerated-forecast flag: as a series header line (PDF revision of 2026-09-21, series-level `wx`) or in a round's settings (earlier revisions, round-level `wx`). The page shows it as "↻ per race".
+- Rain wording: "Rain chance N%" / "Rain chance None" (older), "All dry events" (dry), "Rain possible" (regenerated-forecast series; no temperature is given for those rows), "Constant weather".
 
 - The licence line reads "Rookie (4.0) --> Pro/WC (4.0)" in older PDFs and "Rookie 4.0 --> Pro/WC 4.0" in the final 2026 S4 PDF; both are matched (a miss silently drops cars, cadence and Team tags, so the parser now reports it as a problem).
 - Series names are prefixed with a form-feed character in the pdftotext output; it is stripped up front.

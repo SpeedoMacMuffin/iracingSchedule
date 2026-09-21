@@ -52,7 +52,7 @@ def fmt_len(num, unit, heats):
 def parse_entry(e, sname, weekly_cars=False, cars=''):
     first = e['lines'][0]
     posB = re.match(r'^Week \d+ \(\d{4}-\d{2}-\d{2}\)\s+', first).end()
-    wm = re.search(r'(\d+°F/\d+°C|Constant weather)', first)
+    wm = re.search(r'(\d+°F/\d+°C|Constant weather|Rain possible|All dry events|Rain chance)', first)
     if not wm:
         problems.append(f'no weather: {sname} wk{e["week"]}: {first[:100]}'); return None
     posC = wm.start()
@@ -112,6 +112,8 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
             if before: r += f', {word(before)} before'
         rain = r
     elif settings.startswith('Constant weather'): rain = 'constant weather'
+    elif 'Rain possible' in settings: rain = 'rain possible'
+    elif 'All dry events' in settings: rain = 'dry'
     else: problems.append(f'no rain: {sname} wk{e["week"]}: {settings[:80]}')
     sm_ = re.search(r'\b(Standing|Rolling)\b', settings); st = sm_.group(1) if sm_ else None
     if st is None: problems.append(f'no start: {sname} wk{e["week"]}: {settings[:80]}')
@@ -161,6 +163,7 @@ for c in CATS:
                 if em: info['min'], info['split'], info['drops'] = int(em.group(1)), int(em.group(2)), int(em.group(3))
                 elif 'incident' in h: info['pen'] = h.strip()
                 elif h.strip().endswith('rule set'): info['rules'] = h.strip()[:-len(' rule set')]
+                elif h.startswith('Forecast regenerated'): info['wx'] = 1
                 elif not cadence: cadence = h.strip()
             items.append({'name': short_name(name), 'full': name, 'tags': tags, 'cadence': cadence, 'cars': '' if weekly else cars, 'weekly': weekly, 'weeks': weeks, **info})
         catobj['classes'].append({'cls': cls, 'label': clabel, 'series': items})
