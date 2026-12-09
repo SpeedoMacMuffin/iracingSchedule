@@ -39,7 +39,11 @@ SPECIAL = [
 ]
 data['special'] = [{'s': s, 'e': e, 'name': n, 'track': t, 'cars': c, 'tag': g} for s, e, n, t, c, g in SPECIAL]
 payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-page = r"""<title>2026 S4 Schedule</title>
+SEASON = data.get('season', '2026 Season 4')
+SHORT = SEASON.replace(' Season ', ' S')
+NOTE = data.get('note', '')
+page = r"""<title>@@SHORT@@ Schedule@@TITLENOTE@@</title>
+<meta name="claude:search" content="iRacing season schedule browser: every series by category and licence class, with the track, weather and race length for each week. Pick a week, switch between list and card views, open a series for its full calendar, and see the special events. Dark race-timing look with condensed lettering.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -83,6 +87,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cA); o
 h1 { font-weight: 700; font-size: 1.9rem; line-height: 1; margin: 0; letter-spacing: -.01em; }
 .dates { font-weight: 500; font-size: 1.25rem; color: var(--muted); }
 .eyebrow { font-weight: 600; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.prelim { margin: .6rem 0 .2rem; padding: .35rem .7rem; border-left: 3px solid var(--mC); color: var(--ink); font-weight: 600; font-size: .95rem; }
 .lede { margin-left: auto; color: var(--muted); font-size: .95rem; font-weight: 500; }
 .cols { columns: 3; column-gap: 2rem; column-rule: 1px solid var(--rule); }
 h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .3rem; padding-top: .5rem; font-weight: 600; font-size: 1.25rem; letter-spacing: .03em; text-transform: uppercase; break-after: avoid; break-inside: avoid; }
@@ -188,12 +193,12 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
 <script>(function(){var t='dark';try{t=localStorage.getItem('theme')==='light'?'light':'dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
 <header>
   <div class="bar">
-    <div class="brand">iRacing 2026 Season 4</div>
+    <div class="brand">iRacing @@SEASON@@</div>
     <nav class="cats" id="cats" aria-label="Category"></nav>
     <nav class="weeks" id="weeks" aria-label="Week"><span class="lbl">Week</span></nav>
   </div>
 </header>
-<div class="title">
+@@NOTE@@<div class="title">
   <h1 id="h1">Week 1</h1>
   <div class="dates" id="dates"></div>
   <div class="eyebrow" id="catname"></div>
@@ -392,8 +397,8 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
     const seasonEnd = addDays(DATA.seasonStart, 7 * DATA.weeks - 1);
     const inSeason = s.weeks.filter(x => x.d >= DATA.seasonStart && x.d <= seasonEnd), outside = s.weeks.length - inSeason.length;
     html += `<h3>Season calendar</h3><ol class="cal">${inSeason.map(x => { const wk = weekOf(x.d); return `<li class="${wk === state.week ? 'cur' : ''}"><span class="wk">W${wk}</span><span class="dt">${fmtDay(x.d)}</span><span class="tr">${esc(x.track)}${x.car ? ` · ${esc(x.car)}` : ''}</span><span class="ln">${esc(x.len || '')}</span></li>`; }).join('')}</ol>`;
-    if (!inSeason.length) html += `<p class="dsub">No rounds inside Season 4.</p>`;
-    if (outside) html += `<p class="dsub">${outside} more round${outside === 1 ? '' : 's'} outside Season 4.</p>`;
+    if (!inSeason.length) html += `<p class="dsub">No rounds inside @@SEASONNO@@.</p>`;
+    if (outside) html += `<p class="dsub">${outside} more round${outside === 1 ? '' : 's'} outside @@SEASONNO@@.</p>`;
     html += `</div>`;
     dlg.innerHTML = html; opener = from || null;
     dlg.showModal(); dlg.querySelector('.dclose').focus();
@@ -410,7 +415,7 @@ dialog.detail::backdrop { background: rgba(10, 12, 16, .4); }
   readHash(); writeHash(); render();
 })();
 </script>
-""".replace('__DATA__', payload)
+""".replace('__DATA__', payload).replace('@@SHORT@@', SHORT).replace('@@TITLENOTE@@', ' (preliminary)' if NOTE else '').replace('@@NOTE@@', f'<p class="prelim">{NOTE}</p>\n' if NOTE else '').replace('@@SEASONNO@@', 'Season ' + SEASON.split(' Season ')[-1]).replace('@@SEASON@@', SEASON)
 if STANDALONE:
     head, body = page.split('</style>\n', 1)
     page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'

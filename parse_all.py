@@ -52,7 +52,19 @@ def fmt_len(num, unit, heats):
 def parse_entry(e, sname, weekly_cars=False, cars=''):
     first = e['lines'][0]
     posB = re.match(r'^Week \d+ \(\d{4}-\d{2}-\d{2}\)\s+', first).end()
-    wm = re.search(r'(\d+°F/\d+°C|Constant weather|Rain possible|All dry events|Rain chance)', first)
+    track_full = None
+    WX = r'(\d+°F/\d+°C|Constant weather|Rain possible|All dry events|Rain chance)'
+    wm = re.search(WX, first)
+    if not wm and len(e['lines']) > 1:
+        # a long track name pushes the settings column down one line (2027 S1): move it up
+        w2 = re.search(WX, e['lines'][1])
+        if w2:
+            second = e['lines'][1]
+            pb = re.match(r'^Week \d+ \(\d{4}-\d{2}-\d{2}\)\s+', first).end()
+            track_full = first[pb:].strip()   # the track name runs into the settings column
+            first = first[:w2.start()].ljust(w2.start()) + second[w2.start():]
+            e = {**e, 'lines': [first, second[:w2.start()].rstrip()] + e['lines'][2:]}
+            wm = re.search(WX, first)
     if not wm:
         problems.append(f'no weather: {sname} wk{e["week"]}: {first[:100]}'); return None
     posC = wm.start()
@@ -62,7 +74,7 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
     unit = (lm.group(2) or '').strip() if lm else 'x'
     num = lm.group(1) if lm else None
     heats = [hm.group(0).strip()] if (hm and not lm) else []
-    colB = [first[posB:posC].strip()]; colC = [first[posC:posD].strip()]
+    colB = [track_full or first[posB:posC].strip()]; colC = [first[posC:posD].strip()]
     mid = (posB + posC) // 2
     for s in e['lines'][1:]:
         if re.match(r'^\s*[A-Za-z0-9 .\-\']+: (fuel|-?\d+kg|pwr|\d+ tire)', s): continue
@@ -132,11 +144,18 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
     return out_
 
 def short_name(n):
-    n = re.sub(r'\s*-?\s*2026 Season( 4)?\s*(-\s*)?', ' ', n).strip(' -')
+    # "X - 2027 Season 1", "X - 2027 Season 1 Fixed", "X 2027 Season 1", "X - 2026 Season" -> "X" / "X - Fixed"
+    m = re.search(r'\s*-?\s*\d{4}(\s*-)? Season(\s+\d+)?\s*(-\s*)?(Fixed)?\s*$', n)
+    if m:
+        n = n[:m.start()].strip(' -')
+        if m.group(4) and not re.search(r'\bFixed\b', n): n += ' Fixed'
+    n = re.sub(r'\s*-?\s*\d{4} Season(\s+\d+)?\s*(-\s*)?', ' ', n).strip(' -')
     return re.sub(r'\s{2,}', ' ', n)
 
-SEASON_START = '2026-09-15'   # Tuesday of week 1 -- change per season
-out = {'seasonStart': SEASON_START, 'weeks': 12, 'categories': []}
+SEASON_START = '2026-12-15'   # Tuesday of week 1 -- change per season
+SEASON_LABEL = '2027 Season 1'   # shown on the page -- change per season
+SEASON_NOTE = 'Preliminary schedule: tracks, dates and session times may still change.'   # '' once the final PDF is out
+out = {'seasonStart': SEASON_START, 'season': SEASON_LABEL, 'note': SEASON_NOTE, 'weeks': 12, 'categories': []}
 for c in CATS:
     catobj = {'key': c.lower().replace(' ', '-'), 'label': LABEL[c], 'classes': []}
     for cls, clabel in [('R','Rookie'),('D','Class D'),('C','Class C'),('B','Class B'),('A','Class A')]:

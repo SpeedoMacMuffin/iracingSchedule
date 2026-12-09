@@ -9,10 +9,10 @@ URL hash carries the state, e.g. `#sports-car/10` or `#sports-car/10/cards/C`.
 
 ## Rebuild
 
-    pdftotext -layout ~/Downloads/2026s4.pdf 2026s4.txt
-    python3 parse_all.py 2026s4.txt        # -> schedule.json (prints per-category counts and parse problems)
+    pdftotext -layout ~/Downloads/2027S1.pdf 2027s1.txt
+    python3 parse_all.py 2027s1.txt        # -> schedule.json (prints per-category counts and parse problems)
     python3 build_all.py index.html --standalone   # full HTML document for GitHub Pages / opening from disk
-    python3 build_all.py 2026s4-schedule.html     # fragment without <html>/<head>, for the Claude artifact wrapper
+    python3 build_all.py 2027s1-schedule.html     # fragment without <html>/<head>, for the Claude artifact wrapper
 
 Requires `poppler` (pdftotext) and Python 3, no other dependencies.
 
@@ -23,7 +23,8 @@ no build step is needed. Google Fonts are loaded from fonts.googleapis.com, ever
 
 ## New season checklist
 
-- `parse_all.py`: set `SEASON_START` to the Tuesday of week 1.
+- `parse_all.py`: set `SEASON_START` to the Tuesday of week 1 and `SEASON_LABEL` (e.g. `2027 Season 1`; title and header use it).
+- `parse_all.py`: `SEASON_NOTE` shows a banner (e.g. for a preliminary PDF); set it to `''` for the final schedule.
 - `build_all.py`: replace the `SPECIAL` list (read from the yearly Special Events poster; dates, track, car classes, Team Event / Super Session tag).
 - Run the parser and check its output: `problems: 0` and the "extra under-track tokens" list should only contain
   track-name fragments (e.g. "Prix", "Oval", "Course Long"). Anything else means a layout change in the PDF.
