@@ -53,7 +53,8 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
     first = e['lines'][0]
     posB = re.match(r'^Week \d+ \(\d{4}-\d{2}-\d{2}\)\s+', first).end()
     track_full = None
-    WX = r'(\d+°F/\d+°C|Constant weather|Rain possible|All dry events|Rain chance)'
+    # Special events put 'Super session, ' in front of the weather (2027 S1 Chili Bowl)
+    WX = r'((?:Super session, )?(?:\d+°F/\d+°C|Constant weather|Rain possible|All dry events|Rain chance))'
     wm = re.search(WX, first)
     if not wm and len(e['lines']) > 1:
         # a long track name pushes the settings column down one line (2027 S1): move it up
@@ -183,7 +184,7 @@ for c in CATS:
                 elif 'incident' in h: info['pen'] = h.strip()
                 elif h.strip().endswith('rule set'): info['rules'] = h.strip()[:-len(' rule set')]
                 elif h.startswith('Forecast regenerated'): info['wx'] = 1
-                elif not cadence: cadence = h.strip()
+                elif not cadence or 'min' not in info: cadence = f'{cadence} {h.strip()}'.strip()   # may wrap onto a 2nd line
             items.append({'name': short_name(name), 'full': name, 'tags': tags, 'cadence': cadence, 'cars': '' if weekly else cars, 'weekly': weekly, 'weeks': weeks, **info})
         catobj['classes'].append({'cls': cls, 'label': clabel, 'series': items})
     out['categories'].append(catobj)
