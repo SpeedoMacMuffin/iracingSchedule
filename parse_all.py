@@ -76,6 +76,7 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
     num = lm.group(1) if lm else None
     heats = [hm.group(0).strip()] if (hm and not lm) else []
     colB = [track_full or first[posB:posC].strip()]; colC = [first[posC:posD].strip()]
+    alt = None   # a second race-length limit on the next line (whichever comes first)
     mid = (posB + posC) // 2
     for s in e['lines'][1:]:
         if re.match(r'^\s*[A-Za-z0-9 .\-\']+: (fuel|-?\d+kg|pwr|\d+ tire)', s): continue
@@ -92,6 +93,8 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
             else: toks.append((tok, pos))
         for tok, pos in toks:
             if tok and re.match(r'^[A-Z]:\d+L$', tok): heats.append(tok); continue
+            am = re.fullmatch(r'(\d+) (mins|laps)', tok or '')
+            if am and lm and pos >= posD - 2 and alt is None: alt = (am.group(1), am.group(2)); continue   # 2nd limit: "4 laps / 60 mins" 
             if not tok or tok in ('mins', 'laps'): continue
             if not unit and re.search(r' (mins|laps)$', tok): tok = tok.rsplit(' ', 1)[0]; unit = 'x'
             (colB if pos < mid else colC).append(tok)
@@ -133,6 +136,7 @@ def parse_entry(e, sname, weekly_cars=False, cars=''):
     out_ = {'w': e['week'], 'd': e['date'], 'track': ' '.join(track_parts), 't': temp, 'r': rain, 's': st, 'sim': sim}
     if 'Forecast regenerated' in settings: out_['wx'] = 1   # iRacing regenerates the weather forecast for every race
     out_['len'] = fmt_len(num, unit, heats)
+    if alt and alt[1] != unit: out_['len'] += ' / ' + fmt_len(alt[0], alt[1], [])
     cm = re.search(r'(Cautions disabled|Local enforced cautions|Local advisory cautions|Full course cautions)', settings)
     if cm: out_['caut'] = {'Cautions disabled': 'none', 'Local enforced cautions': 'local, enforced', 'Local advisory cautions': 'local, advisory', 'Full course cautions': 'full course'}[cm.group(1)]
     qm = re.search(r'Qual scrutiny - (\w+)', settings)
@@ -155,7 +159,7 @@ def short_name(n):
 
 SEASON_START = '2026-12-15'   # Tuesday of week 1 -- change per season
 SEASON_LABEL = '2027 Season 1'   # shown on the page -- change per season
-SEASON_NOTE = 'Preliminary schedule: tracks, dates and session times may still change.'   # '' once the final PDF is out
+SEASON_NOTE = ''   # '' once the final PDF is out
 out = {'seasonStart': SEASON_START, 'season': SEASON_LABEL, 'note': SEASON_NOTE, 'weeks': 12, 'categories': []}
 for c in CATS:
     catobj = {'key': c.lower().replace(' ', '-'), 'label': LABEL[c], 'classes': []}
